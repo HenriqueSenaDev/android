@@ -1522,7 +1522,7 @@ class FileDisplayActivity :
         ).execute(
             account,
             this,
-            { _, _ -> onSyncFinished() },
+            { _, _ -> onSyncFinished(folder.remotePath) },
             handler,
             null
         )
@@ -1575,7 +1575,9 @@ class FileDisplayActivity :
         } catch (_: RuntimeException) {
             deleteSyncResultSafely(intent)
         } finally {
-            onSyncFinished()
+            if (intent.action != FileSyncAdapter.EVENT_FULL_SYNC_START) {
+                onSyncFinished(intent.getStringExtra(FileSyncAdapter.EXTRA_FOLDER_PATH))
+            }
         }
     }
 
@@ -1683,8 +1685,15 @@ class FileDisplayActivity :
         }
     }
 
-    private fun onSyncFinished() {
+    /**
+     * Ends the loading state, but only for the shown folder. A late sync of another folder must not show the
+     * empty list of a folder that is still loading.
+     */
+    private fun onSyncFinished(syncedRemotePath: String?) {
         if (syncState != EmptyListState.LOADING) return
+
+        val currentRemotePath = getCurrentDir()?.remotePath
+        if (syncedRemotePath != null && currentRemotePath != null && syncedRemotePath != currentRemotePath) return
 
         syncState = when {
             MainApp.isOnlyOnDevice -> EmptyListState.ONLY_ON_DEVICE

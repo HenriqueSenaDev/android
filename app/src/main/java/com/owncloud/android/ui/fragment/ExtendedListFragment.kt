@@ -581,11 +581,13 @@ open class ExtendedListFragment :
         previousEmptyListData = newData
         Log_OC.d(TAG, "Updating setMessageForEmptyList")
 
+        // On the main thread switch right away, else the default loading text shows until the post runs
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            updateEmptyListSkeleton(headline)
+        }
+
         Handler(Looper.getMainLooper()).post {
-            // Skeleton rows only fit the list view, grid view keeps the loading text
-            val showSkeleton = headline == R.string.file_list_loading && !isGridEnabled
-            mEmptyListSkeleton?.isVisible = showSkeleton
-            mEmptyListContent?.isVisible = !showSkeleton
+            updateEmptyListSkeleton(headline)
 
             mEmptyListHeadline?.setText(headline)
             mEmptyListMessage?.setText(message)
@@ -607,6 +609,13 @@ open class ExtendedListFragment :
 
             mEmptyListMessage?.visibility = View.VISIBLE
         }
+    }
+
+    // Skeleton rows only fit the list view, grid view keeps the loading text
+    private fun updateEmptyListSkeleton(@StringRes headline: Int) {
+        val showSkeleton = headline == R.string.file_list_loading && !isGridEnabled
+        mEmptyListSkeleton?.isVisible = showSkeleton
+        mEmptyListContent?.isVisible = !showSkeleton
     }
 
     @Suppress("LongMethod", "CyclomaticComplexMethod")

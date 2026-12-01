@@ -10,6 +10,7 @@ package com.owncloud.android.operations;
 
 import android.content.Context;
 import android.content.Intent;
+import android.text.TextUtils;
 
 import com.google.common.collect.Maps;
 import com.google.gson.Gson;
@@ -436,7 +437,8 @@ public class RefreshFolderOperation extends RemoteOperation {
     private RemoteOperationResult checkForChanges(OwnCloudClient client) {
         mRemoteFolderChanged = true;
 
-        if (mIgnoreETag) {
+        // A folder without a local eTag was never listed, so it always counts as changed
+        if (mIgnoreETag || TextUtils.isEmpty(mLocalFolder.getEtag())) {
             return new RemoteOperationResult<>(ResultCode.OK);
         }
 

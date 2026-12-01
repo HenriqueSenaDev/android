@@ -11,6 +11,7 @@
     android:gravity="center_vertical"
     android:minHeight="@dimen/min_list_item_size"
     android:orientation="horizontal"
+    android:paddingStart="@dimen/zero"
     android:paddingEnd="@dimen/standard_padding">
 
     <com.elyeproj.loaderviewlibrary.LoaderImageView

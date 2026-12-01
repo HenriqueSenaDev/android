@@ -283,7 +283,7 @@ class FileListAdapter(
             this.user = user
         }
 
-        val accountUserId = userId ?: return
+        val accountUserId = userId ?: return onSwapped()
 
         helper.prepareFileList(
             directory,
@@ -402,13 +402,12 @@ class FileListAdapter(
             differ.updateHeader()
 
             val files = newFiles.toList()
+            differ.doOnNextCommit(onUpdated)
             if (isSameDirectoryRefresh) {
                 differ.submitAndRebind(files)
             } else {
                 differ.replaceWithoutAnimation(files)
             }
-
-            onUpdated()
         }
     }
 

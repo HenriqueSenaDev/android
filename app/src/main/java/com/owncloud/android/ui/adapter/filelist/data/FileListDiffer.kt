@@ -71,9 +71,25 @@ class FileListDiffer(
     val files: List<OCFile>
         get() = differ.currentList
 
+    // A newer list replaces an older one before it commits, so callbacks wait for whichever list commits next
+    private val commitCallbacks = mutableListOf<() -> Unit>()
+
+    fun doOnNextCommit(callback: () -> Unit) {
+        commitCallbacks += callback
+    }
+
+    private fun runCommitCallbacks() {
+        val callbacks = commitCallbacks.toList()
+        commitCallbacks.clear()
+        callbacks.forEach { it() }
+    }
+
     fun submit(newFiles: List<OCFile>) {
         latestFiles = newFiles
-        differ.submitList(newFiles) { onListCommitted() }
+        differ.submitList(newFiles) {
+            onListCommitted()
+            runCommitCallbacks()
+        }
     }
 
     fun submitAndRebind(newFiles: List<OCFile>) {
@@ -93,6 +109,7 @@ class FileListDiffer(
             isReplacing = false
         }
         adapter.notifyDataSetChanged()
+        runCommitCallbacks()
     }
 
     fun replaceWithoutAnimation(newFiles: List<OCFile>) {

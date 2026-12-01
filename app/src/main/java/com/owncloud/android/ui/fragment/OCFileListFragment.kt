@@ -24,6 +24,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Parcelable
 import android.view.ActionMode
 import android.view.LayoutInflater
 import android.view.Menu
@@ -190,6 +191,9 @@ open class OCFileListFragment :
         get() = adapter
 
     var currentSearchType: SearchType = SearchType.NO_SEARCH
+    private var latestListSwapId = 0
+    private var isListSwapping = false
+    private var pendingEmptyListState: Parcelable? = null
     var isSearchFragment = false
     var searchEvent: SearchEvent? = null
         protected set
@@ -1129,7 +1133,17 @@ open class OCFileListFragment :
 
         Log_OC.i(TAG, "Listing directory ${directoryToList.decryptedRemotePath}, onlyOnDevice=$onlyOnDevice")
         val previousDirectory = currentFile
+        // Only the latest swap reports back, an older one is cancelled or replaced
+        val listSwapId = ++latestListSwapId
+        isListSwapping = true
         adapter.swapDirectory(accountManager.user, directoryToList, storageManager, onlyOnDevice, mimeType) {
+            if (listSwapId == latestListSwapId) {
+                isListSwapping = false
+                pendingEmptyListState?.let {
+                    pendingEmptyListState = null
+                    super.setEmptyListMessage(it)
+                }
+            }
             if (view == null) return@swapDirectory
             fileListLayoutManager?.setLayoutViewMode()
             scrollToHighlightedFileOrTop(adapter, highlightedFile, previousDirectory, directoryToList)
@@ -1289,12 +1303,28 @@ open class OCFileListFragment :
         }
     }
 
+    /**
+     * The list loads in the background. Until it is done, the adapter is still empty, so a final state like "No files
+     * here" waits for it. The loading state shows at once.
+     */
+    override fun setEmptyListMessage(state: Parcelable?) {
+        if (state == EmptyListState.LOADING) {
+            pendingEmptyListState = null
+        } else if (isListSwapping) {
+            pendingEmptyListState = state
+            return
+        }
+        super.setEmptyListMessage(state)
+    }
+
     private fun showEmptyStateForSearch(event: SearchEvent?) {
-        val emptyListType = when (event?.searchType) {
+        // Without a search, a folder is only empty once its sync is done
+        val emptyListType: Parcelable = when (event?.searchType) {
             RemoteSearchType.FILE_SEARCH -> SearchType.FILE_SEARCH
             RemoteSearchType.FAVORITE_SEARCH -> SearchType.FAVORITE_SEARCH
             RemoteSearchType.RECENTLY_MODIFIED_SEARCH -> SearchType.RECENT_FILES_SEARCH
             RemoteSearchType.SHARED_FILTER -> SearchType.SHARED_FILTER
+            null -> (activity as? FileDisplayActivity)?.emptyListState ?: SearchType.NO_SEARCH
             else -> SearchType.NO_SEARCH
         }
         setEmptyListMessage(emptyListType)

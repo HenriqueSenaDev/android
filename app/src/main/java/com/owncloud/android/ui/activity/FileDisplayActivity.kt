@@ -232,6 +232,9 @@ class FileDisplayActivity :
             listOfFilesFragment?.setEmptyListMessage(value)
         }
 
+    val emptyListState: Parcelable
+        get() = syncState
+
     private var pendingSyncFolderOperation: Runnable? = null
 
     private var drawerMenuItemsToShowHide: List<MenuItem> = emptyList()

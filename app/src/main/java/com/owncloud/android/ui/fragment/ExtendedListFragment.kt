@@ -44,6 +44,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -109,6 +110,8 @@ open class ExtendedListFragment :
     private var mEmptyListMessage: TextView? = null
     private var mEmptyListHeadline: TextView? = null
     private var mEmptyListIcon: ImageView? = null
+    private var mEmptyListContent: View? = null
+    private var mEmptyListSkeleton: View? = null
 
     // Save the state of the scroll in browsing
     private var mIndexes = arrayListOf<Int?>()
@@ -389,6 +392,8 @@ open class ExtendedListFragment :
             mEmptyListMessage = emptyListViewText
             mEmptyListHeadline = emptyListViewHeadline
             mEmptyListIcon = emptyListIcon
+            mEmptyListContent = emptyLinearLayout
+            mEmptyListSkeleton = emptyListSkeleton
         }
     }
 
@@ -577,6 +582,11 @@ open class ExtendedListFragment :
         Log_OC.d(TAG, "Updating setMessageForEmptyList")
 
         Handler(Looper.getMainLooper()).post {
+            // Skeleton rows only fit the list view, grid view keeps the loading text
+            val showSkeleton = headline == R.string.file_list_loading && !isGridEnabled
+            mEmptyListSkeleton?.isVisible = showSkeleton
+            mEmptyListContent?.isVisible = !showSkeleton
+
             mEmptyListHeadline?.setText(headline)
             mEmptyListMessage?.setText(message)
 
@@ -600,7 +610,7 @@ open class ExtendedListFragment :
     }
 
     @Suppress("LongMethod", "CyclomaticComplexMethod")
-    fun setEmptyListMessage(state: Parcelable?) {
+    open fun setEmptyListMessage(state: Parcelable?) {
         when (state) {
             SearchType.NO_SEARCH -> {
                 setMessageForEmptyList(

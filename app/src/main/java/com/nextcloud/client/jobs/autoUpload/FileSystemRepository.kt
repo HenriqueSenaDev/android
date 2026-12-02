@@ -15,6 +15,7 @@ import com.nextcloud.client.database.dao.FileSystemDao
 import com.nextcloud.client.database.entity.FilesystemEntity
 import com.nextcloud.client.database.entity.UploadEntity
 import com.nextcloud.utils.extensions.shouldSkipFile
+import com.nextcloud.utils.extensions.toInt
 import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.datamodel.UploadsStorageManager.UploadStatus
@@ -230,7 +231,7 @@ class FileSystemRepository(
                 id = entity?.id,
                 localPath = localPath,
                 remotePath = null, // will be updated later
-                fileIsFolder = if (file.isDirectory) 1 else 0,
+                fileIsFolder = file.isDirectory.toInt(),
                 fileFoundRecently = System.currentTimeMillis(),
                 fileSentForUpload = 0, // Reset to 0 to queue for upload
                 syncedFolderId = syncedFolder.id.toString(),

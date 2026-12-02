@@ -10,8 +10,9 @@ package com.owncloud.android.utils
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.resources.files.model.ServerFileInterface
 import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
 import com.owncloud.android.utils.sort.AlphanumericComparator
+import com.owncloud.android.utils.sort.priorityComparator
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
 import java.io.File
 import java.util.Locale
 
@@ -44,14 +45,11 @@ class FileSortOrderByName internal constructor(name: String?, ascending: Boolean
     }
 
     private fun <T : ServerFileInterface> sortServerFiles(files: MutableList<T>): MutableList<T> {
-        files.sortWith { o1: ServerFileInterface, o2: ServerFileInterface ->
-            when {
-                o1.isFolder && o2.isFolder -> sortMultiplier * AlphanumericComparator.compare(o1, o2)
-                o1.isFolder -> -1
-                o2.isFolder -> 1
-                else -> sortMultiplier * AlphanumericComparator.compare(o1, o2)
+        files.sortWith(
+            priorityComparator({ it.isFolder }) { o1: T, o2: T ->
+                sortMultiplier * AlphanumericComparator.compare(o1, o2)
             }
-        }
+        )
         return files
     }
 
@@ -66,21 +64,19 @@ class FileSortOrderByName internal constructor(name: String?, ascending: Boolean
      * @param files files to sort
      */
     override fun sortLocalFiles(files: MutableList<File>): List<File> {
-        files.sortWith { o1: File, o2: File ->
-            when {
-                o1.isDirectory && o2.isDirectory -> sortMultiplier * o1.path.lowercase(Locale.getDefault())
-                    .compareTo(o2.path.lowercase(Locale.getDefault()))
-
-                o1.isDirectory -> -1
-
-                o2.isDirectory -> 1
-
-                else -> sortMultiplier * AlphanumericComparator.compare(
-                    o1.path.lowercase(Locale.getDefault()),
-                    o2.path.lowercase(Locale.getDefault())
-                )
+        files.sortWith(
+            priorityComparator({ it.isDirectory }) { o1: File, o2: File ->
+                if (o1.isDirectory) {
+                    sortMultiplier * o1.path.lowercase(Locale.getDefault())
+                        .compareTo(o2.path.lowercase(Locale.getDefault()))
+                } else {
+                    sortMultiplier * AlphanumericComparator.compare(
+                        o1.path.lowercase(Locale.getDefault()),
+                        o2.path.lowercase(Locale.getDefault())
+                    )
+                }
             }
-        }
+        )
         return files
     }
 }

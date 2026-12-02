@@ -10,6 +10,7 @@ package com.owncloud.android.utils
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.resources.files.model.ServerFileInterface
 import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile
+import com.owncloud.android.utils.sort.priorityComparator
 import java.io.File
 
 /**
@@ -32,14 +33,11 @@ class FileSortOrderBySize internal constructor(name: String?, ascending: Boolean
     }
 
     private fun <T : ServerFileInterface> sortServerFiles(files: MutableList<T>): MutableList<T> {
-        files.sortWith { o1: ServerFileInterface, o2: ServerFileInterface ->
-            when {
-                o1.isFolder && o2.isFolder -> sortMultiplier * o1.fileLength.compareTo(o2.fileLength)
-                o1.isFolder -> -1
-                o2.isFolder -> 1
-                else -> sortMultiplier * o1.fileLength.compareTo(o2.fileLength)
+        files.sortWith(
+            priorityComparator({ it.isFolder }) { o1: T, o2: T ->
+                sortMultiplier * o1.fileLength.compareTo(o2.fileLength)
             }
-        }
+        )
         return files
     }
 
@@ -47,19 +45,15 @@ class FileSortOrderBySize internal constructor(name: String?, ascending: Boolean
         val folderSizes =
             files.associateWith { file -> FileStorageUtils.getFolderSize(file) }
 
-        files.sortWith { o1: File, o2: File ->
-            when {
-                o1.isDirectory && o2.isDirectory -> sortMultiplier * (folderSizes[o1] ?: 0L).compareTo(
-                    folderSizes[o2] ?: 0L
-                )
-
-                o1.isDirectory -> -1
-
-                o2.isDirectory -> 1
-
-                else -> sortMultiplier * o1.length().compareTo(o2.length())
+        files.sortWith(
+            priorityComparator({ it.isDirectory }) { o1: File, o2: File ->
+                if (o1.isDirectory) {
+                    sortMultiplier * (folderSizes[o1] ?: 0L).compareTo(folderSizes[o2] ?: 0L)
+                } else {
+                    sortMultiplier * o1.length().compareTo(o2.length())
+                }
             }
-        }
+        )
         return files
     }
 }

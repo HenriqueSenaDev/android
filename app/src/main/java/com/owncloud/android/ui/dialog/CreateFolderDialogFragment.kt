@@ -13,21 +13,20 @@ package com.owncloud.android.ui.dialog
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.widget.doOnTextChanged
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.common.collect.Sets
 import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.autoRename.AutoRename
+import com.nextcloud.utils.extensions.getFolderFileNames
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.typedActivity
 import com.nextcloud.utils.fileNameValidator.FileNameValidator
@@ -39,6 +38,7 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.status.OCCapability
 import com.owncloud.android.ui.activity.ComponentsGetter
 import com.owncloud.android.ui.activity.FileDisplayActivity
+import com.owncloud.android.ui.dialog.extensions.themeButtons
 import com.owncloud.android.utils.KeyboardUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.Dispatchers
@@ -88,15 +88,8 @@ class CreateFolderDialogFragment :
 
         if (dialog is AlertDialog) {
             positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE) as? MaterialButton
-            positiveButton?.let {
-                it.isEnabled = false
-                viewThemeUtils.material.colorMaterialButtonPrimaryTonal(it)
-            }
-
-            val negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE) as? MaterialButton
-            negativeButton?.let {
-                viewThemeUtils.material.colorMaterialButtonPrimaryBorderless(it)
-            }
+            positiveButton?.isEnabled = false
+            dialog.themeButtons(viewThemeUtils)
         }
     }
 
@@ -106,7 +99,6 @@ class CreateFolderDialogFragment :
         keyboardUtils.showKeyboardForEditText(requireDialog().window, binding.userInput)
     }
 
-    @Suppress("EmptyFunctionBlock")
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         parentFolder = arguments?.getParcelableArgument(ARG_PARENT_FOLDER, OCFile::class.java)
 
@@ -119,19 +111,11 @@ class CreateFolderDialogFragment :
         val parentFolder = requireArguments().getParcelableArgument(ARG_PARENT_FOLDER, OCFile::class.java)
         encrypted = requireArguments().getBoolean(ARG_ENCRYPTED, false)
 
-        val folderContent = fileDataStorageManager.getFolderContent(parentFolder, false)
-        val fileNames: MutableSet<String> = Sets.newHashSetWithExpectedSize(folderContent.size)
-        for (file in folderContent) {
-            fileNames.add(file.fileName)
-        }
+        val fileNames = fileDataStorageManager.getFolderFileNames(parentFolder)
 
-        binding.userInput.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable) = Unit
-            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-                checkFileNameAfterEachType(fileNames)
-            }
-        })
+        binding.userInput.doOnTextChanged { _, _, _, _ ->
+            checkFileNameAfterEachType(fileNames)
+        }
 
         val builder = buildMaterialAlertDialog(binding.root)
         viewThemeUtils.dialog.colorMaterialAlertDialogBackground(binding.userInputContainer.context, builder)

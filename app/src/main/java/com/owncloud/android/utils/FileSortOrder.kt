@@ -9,6 +9,7 @@ package com.owncloud.android.utils
 
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile
+import com.owncloud.android.utils.sort.priorityComparator
 import java.io.File
 import java.util.Collections
 
@@ -81,14 +82,7 @@ open class FileSortOrder(@JvmField var name: String, var isAscending: Boolean) {
          */
         @JvmStatic
         fun sortCloudFilesByFavourite(files: MutableList<OCFile>): MutableList<OCFile> {
-            files.sortWith { o1: OCFile, o2: OCFile ->
-                when {
-                    o1.isFavorite && o2.isFavorite -> 0
-                    o1.isFavorite -> -1
-                    o2.isFavorite -> 1
-                    else -> 0
-                }
-            }
+            files.sortWith(priorityComparator(isPrioritized = { it.isFavorite }))
             return files
         }
 
@@ -99,14 +93,7 @@ open class FileSortOrder(@JvmField var name: String, var isAscending: Boolean) {
          */
         @JvmStatic
         fun sortCloudFilesByFolderFirst(files: MutableList<OCFile>): MutableList<OCFile> {
-            files.sortWith { o1: OCFile, o2: OCFile ->
-                when {
-                    o1.isFolder && o2.isFolder -> 0
-                    o1.isFolder -> -1
-                    o2.isFolder -> 1
-                    else -> 0
-                }
-            }
+            files.sortWith(priorityComparator(isPrioritized = { it.isFolder }))
             return files
         }
     }

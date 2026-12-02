@@ -229,5 +229,3 @@ fun OCFile.toFolderMetadataUpdate(accountName: String): FolderMetadataUpdate {
         internalTwoWaySyncResult = entity.internalTwoWaySyncResult
     )
 }
-
-private fun Boolean.toInt(): Int = if (this) 1 else 0

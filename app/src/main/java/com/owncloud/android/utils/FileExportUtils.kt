@@ -21,7 +21,6 @@ import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
-import java.io.InputStream
 
 class FileExportUtils {
     @Throws(IllegalStateException::class)
@@ -129,19 +128,11 @@ class FileExportUtils {
                 }!!
 
                 inputStream.use { fis ->
-                    copyStream(fis, fos)
+                    fis.copyTo(fos, COPY_BUFFER_SIZE)
                 }
             } catch (e: IOException) {
                 Log_OC.e(this, "Cannot write file", e)
             }
-        }
-    }
-
-    private fun copyStream(inputStream: InputStream, outputStream: FileOutputStream) {
-        val buffer = ByteArray(COPY_BUFFER_SIZE)
-        var len: Int
-        while (inputStream.read(buffer).also { len = it } != -1) {
-            outputStream.write(buffer, 0, len)
         }
     }
 

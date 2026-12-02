@@ -18,10 +18,10 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.common.collect.Sets
 import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.utils.SnackbarUtil
+import com.nextcloud.utils.extensions.getFolderFileNames
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.typedActivity
 import com.nextcloud.utils.fileNameValidator.FileNameTextWatcher
@@ -85,12 +85,7 @@ class RenameFileDialogFragment :
         }
 
         val parentFolder = arguments.getParcelableArgument(ARG_PARENT_FOLDER, OCFile::class.java)
-        val folderContent = fileDataStorageManager.getFolderContent(parentFolder, false)
-        fileNames = Sets.newHashSetWithExpectedSize(folderContent.size)
-
-        for (file in folderContent) {
-            fileNames?.add(file.fileName)
-        }
+        fileNames = fileDataStorageManager.getFolderFileNames(parentFolder)
 
         binding.userInput.addTextChangedListener(
             FileNameTextWatcher(

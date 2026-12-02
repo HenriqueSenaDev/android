@@ -13,6 +13,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.nextcloud.utils.autoRename.AutoRename
+import com.nextcloud.utils.extensions.toInt
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.db.OCUpload
 import com.owncloud.android.db.ProviderMeta.ProviderTableMeta
@@ -130,13 +131,13 @@ fun OCUpload.toUploadEntity(): UploadEntity {
         status = uploadStatus?.value,
         localBehaviour = localAction,
         nameCollisionPolicy = nameCollisionPolicy?.serialize(),
-        isCreateRemoteFolder = if (isCreateRemoteFolder) 1 else 0,
+        isCreateRemoteFolder = isCreateRemoteFolder.toInt(),
         uploadEndTimestamp = 0,
         uploadEndTimestampLong = uploadEndTimestamp,
         lastResult = lastResult?.value,
         createdBy = createdBy,
-        isWifiOnly = if (isUseWifiOnly) 1 else 0,
-        isWhileChargingOnly = if (isWhileChargingOnly) 1 else 0,
+        isWifiOnly = isUseWifiOnly.toInt(),
+        isWhileChargingOnly = isWhileChargingOnly.toInt(),
         folderUnlockToken = folderUnlockToken,
         uploadTime = null
     )

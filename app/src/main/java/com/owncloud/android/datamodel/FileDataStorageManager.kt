@@ -54,6 +54,7 @@ import com.nextcloud.utils.extensions.toEntity
 import com.nextcloud.utils.extensions.toFile
 import com.nextcloud.utils.extensions.toFileEntity
 import com.nextcloud.utils.extensions.toFolderMetadataUpdate
+import com.nextcloud.utils.extensions.toInt
 import com.owncloud.android.MainApp
 import com.owncloud.android.datamodel.e2e.v2.decrypted.DecryptedFolderMetadataFile
 import com.owncloud.android.db.ProviderMeta.ProviderTableMeta
@@ -636,7 +637,6 @@ class FileDataStorageManager private constructor(
         put(ProviderTableMeta.FILE_E2E_COUNTER, file.e2eCounter)
     }
 
-    private fun Boolean.toInt(): Int = if (this) 1 else 0
     // endregion
 
     // region File instance mapping

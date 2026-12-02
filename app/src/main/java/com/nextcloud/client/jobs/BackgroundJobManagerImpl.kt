@@ -23,6 +23,7 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.WorkRequest
 import androidx.work.workDataOf
 import com.nextcloud.client.account.User
 import com.nextcloud.client.core.Clock
@@ -199,23 +200,16 @@ internal class BackgroundJobManagerImpl(
     private val scheduledWorkInfos = workManager.scheduledWorkInfos(defaultDispatcherScope)
 
     override fun logStartOfWorker(workerName: String?) {
-        val logs = deleteOldLogs(preferences.readLogEntry().toMutableList())
-
-        if (workerName == null) {
-            logs.add(LogEntry(Date(), null, null, NOT_SET_VALUE))
-        } else {
-            logs.add(LogEntry(Date(), null, null, workerName))
-        }
-        preferences.saveLogEntry(logs)
+        appendWorkerLog { LogEntry(Date(), null, null, workerName ?: NOT_SET_VALUE) }
     }
 
     override fun logEndOfWorker(workerName: String?, result: ListenableWorker.Result) {
+        appendWorkerLog { LogEntry(null, Date(), result.toString(), workerName ?: NOT_SET_VALUE) }
+    }
+
+    private fun appendWorkerLog(createEntry: () -> LogEntry) {
         val logs = deleteOldLogs(preferences.readLogEntry().toMutableList())
-        if (workerName == null) {
-            logs.add(LogEntry(null, Date(), result.toString(), NOT_SET_VALUE))
-        } else {
-            logs.add(LogEntry(null, Date(), result.toString(), workerName))
-        }
+        logs.add(createEntry())
         preferences.saveLogEntry(logs)
     }
 
@@ -228,14 +222,9 @@ internal class BackgroundJobManagerImpl(
         user: User? = null,
         constraints: Constraints = Constraints.Builder().build()
     ): OneTimeWorkRequest.Builder {
-        val builder = OneTimeWorkRequest.Builder(jobClass.java)
-            .addTag(TAG_ALL)
-            .addTag(formatNameTag(jobName, user))
-            .addTag(formatTimeTag(clock.currentTime))
-            .addTag(formatClassTag(jobClass))
-            .setConstraints(constraints)
-        user?.let { builder.addTag(formatUserTag(it)) }
-        return builder
+        return OneTimeWorkRequest.Builder(jobClass.java).apply {
+            configureRequest(jobClass, jobName, user, constraints)
+        }
     }
 
     /**
@@ -249,20 +238,29 @@ internal class BackgroundJobManagerImpl(
         user: User? = null,
         constraints: Constraints = Constraints.Builder().build()
     ): PeriodicWorkRequest.Builder {
-        val builder = PeriodicWorkRequest.Builder(
+        return PeriodicWorkRequest.Builder(
             jobClass.java,
             intervalMins,
             TimeUnit.MINUTES,
             flexIntervalMins,
             TimeUnit.MINUTES
-        )
-            .addTag(TAG_ALL)
-            .addTag(formatNameTag(jobName, user))
-            .addTag(formatTimeTag(clock.currentTime))
-            .addTag(formatClassTag(jobClass))
-            .setConstraints(constraints)
-        user?.let { builder.addTag(formatUserTag(it)) }
-        return builder
+        ).apply {
+            configureRequest(jobClass, jobName, user, constraints)
+        }
+    }
+
+    private fun WorkRequest.Builder<*, *>.configureRequest(
+        jobClass: KClass<out ListenableWorker>,
+        jobName: String,
+        user: User?,
+        constraints: Constraints
+    ) {
+        addTag(TAG_ALL)
+        addTag(formatNameTag(jobName, user))
+        addTag(formatTimeTag(clock.currentTime))
+        addTag(formatClassTag(jobClass))
+        setConstraints(constraints)
+        user?.let { addTag(formatUserTag(it)) }
     }
 
     private fun WorkManager.getJobInfo(id: UUID): LiveData<JobInfo?> {

@@ -25,11 +25,8 @@ class FileSortOrderByDate(name: String, ascending: Boolean) : FileSortOrder(name
         foldersBeforeFiles: Boolean,
         favoritesFirst: Boolean
     ): MutableList<OCFile> {
-        val multiplier = if (isAscending) 1 else -1
-        files.sortWith { o1: OCFile, o2: OCFile ->
-            multiplier * o1.modificationTimestamp.compareTo(o2.modificationTimestamp)
-        }
-        return super.sortCloudFiles(files, foldersBeforeFiles, favoritesFirst)
+        val sortedByDate = sortByTimestamp(files) { it.modificationTimestamp }
+        return super.sortCloudFiles(sortedByDate, foldersBeforeFiles, favoritesFirst)
     }
 
     /**
@@ -38,11 +35,8 @@ class FileSortOrderByDate(name: String, ascending: Boolean) : FileSortOrder(name
      * @param files list of files to sort
      */
     override fun sortTrashbinFiles(files: MutableList<TrashbinFile>): List<TrashbinFile> {
-        val multiplier = if (isAscending) 1 else -1
-        files.sortWith { o1: TrashbinFile, o2: TrashbinFile ->
-            multiplier * o1.deletionTimestamp.compareTo(o2.deletionTimestamp)
-        }
-        return super.sortTrashbinFiles(files)
+        val sortedByDate = sortByTimestamp(files) { it.deletionTimestamp }
+        return super.sortTrashbinFiles(sortedByDate)
     }
 
     /**
@@ -50,11 +44,11 @@ class FileSortOrderByDate(name: String, ascending: Boolean) : FileSortOrder(name
      *
      * @param files list of files to sort
      */
-    override fun sortLocalFiles(files: MutableList<File>): List<File> {
-        val multiplier = if (isAscending) 1 else -1
-        files.sortWith { o1: File, o2: File ->
-            multiplier * o1.lastModified().compareTo(o2.lastModified())
-        }
+    override fun sortLocalFiles(files: MutableList<File>): List<File> = sortByTimestamp(files) { it.lastModified() }
+
+    private fun <T> sortByTimestamp(files: MutableList<T>, timestamp: (T) -> Long): MutableList<T> {
+        val multiplier = sortMultiplier
+        files.sortWith { first, second -> multiplier * timestamp(first).compareTo(timestamp(second)) }
         return files
     }
 }
